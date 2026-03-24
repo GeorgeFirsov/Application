@@ -1,0 +1,24 @@
+stages:
+  - build
+
+build_application:
+  stage: build
+  tags:
+    - windows
+  script:
+    - $ErrorActionPreference = "Stop"
+    - $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    - if (!(Test-Path $vswhere)) { throw "vswhere.exe not found. Install Visual Studio or Build Tools with Desktop development with C++." }
+    - $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+    - if (-not $msbuild) { throw "MSBuild.exe not found." }
+    - $solution = Get-ChildItem -Path $CI_PROJECT_DIR -Recurse -Include *.sln,*.slnx | Select-Object -First 1
+    - if (-not $solution) { throw "Solution file (.sln or .slnx) not found." }
+    - & $msbuild $solution.FullName /m /p:Configuration=Release /p:Platform=x64
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - "**/Release/*.exe"
+      - "**/Release/*.dll"
+      - "**/x64/Release/*.exe"
+      - "**/x64/Release/*.dll"
