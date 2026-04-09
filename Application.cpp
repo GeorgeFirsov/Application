@@ -1,5 +1,6 @@
-#include "framework.h"
+﻿#include "framework.h"
 #include "Application.h"
+#include "ServiceControlClient.h"
 #include "TrayManager.h"
 #include "SingleInstance.h"
 
@@ -11,8 +12,22 @@ WCHAR szWindowClass[MAX_LOADSTRING];
 HWND g_mainWindow = nullptr;
 
 ATOM MyRegisterClass(HINSTANCE hInstance);
-BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, LPWSTR lpCmdLine);
+BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, LPCWSTR lpCmdLine);
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+namespace
+{
+    void StopServiceAndCloseWindow(HWND hWnd)
+    {
+        if (!RequestServiceStop())
+        {
+            MessageBoxW(hWnd, L"Не удалось остановить Windows-службу через RPC.", L"Application", MB_OK | MB_ICONERROR);
+            return;
+        }
+
+        DestroyWindow(hWnd);
+    }
+}
 
 int APIENTRY wWinMain(
     _In_ HINSTANCE hInstance,
@@ -21,6 +36,18 @@ int APIENTRY wWinMain(
     _In_ int nCmdShow)
 {
     UNREFERENCED_PARAMETER(hPrevInstance);
+
+    SaveApplicationPathForService();
+
+    if (!IsStartedByService(kServiceName))
+    {
+        if (!EnsureServiceRunningAndWait(kServiceName, 30000))
+        {
+            MessageBoxW(nullptr, L"Не удалось запустить Windows-службу или дождаться состояния Running.", L"Application", MB_OK | MB_ICONERROR);
+        }
+
+        return 0;
+    }
 
     if (!CreateApplicationMutex())
     {
@@ -46,30 +73,28 @@ int APIENTRY wWinMain(
         DispatchMessageW(&msg);
     }
 
-    return (int)msg.wParam;
+    return static_cast<int>(msg.wParam);
 }
 
 ATOM MyRegisterClass(HINSTANCE hInstance)
 {
-    WNDCLASSEXW wcex;
+    WNDCLASSEXW wcex = {};
 
     wcex.cbSize = sizeof(WNDCLASSEXW);
     wcex.style = CS_HREDRAW | CS_VREDRAW;
     wcex.lpfnWndProc = WndProc;
-    wcex.cbClsExtra = 0;
-    wcex.cbWndExtra = 0;
     wcex.hInstance = hInstance;
-    wcex.hIcon = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_APPLICATION));
+    wcex.hIcon = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_APP_ICON));
     wcex.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wcex.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
     wcex.lpszMenuName = MAKEINTRESOURCEW(IDC_APPLICATION);
     wcex.lpszClassName = szWindowClass;
-    wcex.hIconSm = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_SMALL));
+    wcex.hIconSm = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_APP_ICON_SMALL));
 
     return RegisterClassExW(&wcex);
 }
 
-BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, LPWSTR lpCmdLine)
+BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, LPCWSTR lpCmdLine)
 {
     hInst = hInstance;
 
@@ -93,7 +118,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow, LPWSTR lpCmdLine)
 
     AddTrayIcon(g_mainWindow);
 
-    if (!StartWithHiddenWindow(lpCmdLine))
+    if (!ShouldStartHidden(lpCmdLine))
     {
         ShowWindow(g_mainWindow, nCmdShow);
         UpdateWindow(g_mainWindow);
@@ -114,23 +139,17 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     {
     case WM_COMMAND:
     {
-        int wmId = LOWORD(wParam);
+        const int wmId = LOWORD(wParam);
 
-        if (wmId == IDM_EXIT)
+        if (wmId == IDM_EXIT || wmId == IDM_TRAY_EXIT)
         {
-            DestroyWindow(hWnd);
+            StopServiceAndCloseWindow(hWnd);
             return 0;
         }
 
         if (wmId == IDM_TRAY_OPEN)
         {
             ShowMainWindowFromTray(hWnd);
-            return 0;
-        }
-
-        if (wmId == IDM_TRAY_EXIT)
-        {
-            DestroyWindow(hWnd);
             return 0;
         }
 
@@ -159,6 +178,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     {
         PAINTSTRUCT ps;
         HDC hdc = BeginPaint(hWnd, &ps);
+        UNREFERENCED_PARAMETER(hdc);
         EndPaint(hWnd, &ps);
         return 0;
     }

@@ -15,47 +15,30 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="framework.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="targetver.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="Resource.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="Application.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="SingleInstance.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
-    <ClInclude Include="TrayManager.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
+    <ClInclude Include="Application.h"><Filter>Файлы заголовков</Filter></ClInclude>
+    <ClInclude Include="framework.h"><Filter>Файлы заголовков</Filter></ClInclude>
+    <ClInclude Include="Resource.h"><Filter>Файлы заголовков</Filter></ClInclude>
+    <ClInclude Include="ServiceControlRpc_h.h"><Filter>Файлы заголовков</Filter></ClInclude>
+    <ClInclude Include="ServiceControlClient.h"><Filter>Файлы заголовков</Filter></ClInclude>
+    <ClInclude Include="SingleInstance.h"><Filter>Файлы заголовков</Filter></ClInclude>
+    <ClInclude Include="targetver.h"><Filter>Файлы заголовков</Filter></ClInclude>
+    <ClInclude Include="TrayManager.h"><Filter>Файлы заголовков</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Application.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
-    <ClCompile Include="SingleInstance.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
-    <ClCompile Include="TrayManager.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
+    <ClCompile Include="Application.cpp"><Filter>Исходные файлы</Filter></ClCompile>
+    <ClCompile Include="ServiceControlClient.cpp"><Filter>Исходные файлы</Filter></ClCompile>
+    <ClCompile Include="SingleInstance.cpp"><Filter>Исходные файлы</Filter></ClCompile>
+    <ClCompile Include="TrayManager.cpp"><Filter>Исходные файлы</Filter></ClCompile>
+    <ClCompile Include="$(IntDir)ServiceControlRpc_c.c"><Filter>Исходные файлы</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="Application.rc">
-      <Filter>Файлы ресурсов</Filter>
-    </ResourceCompile>
+    <Midl Include="ServiceControlRpc.idl"><Filter>Исходные файлы</Filter></Midl>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="small.ico">
-      <Filter>Файлы ресурсов</Filter>
-    </Image>
-    <Image Include="Application.ico">
-      <Filter>Файлы ресурсов</Filter>
-    </Image>
+    <ResourceCompile Include="Application.rc"><Filter>Файлы ресурсов</Filter></ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="small.ico"><Filter>Файлы ресурсов</Filter></Image>
+    <Image Include="Application.ico"><Filter>Файлы ресурсов</Filter></Image>
   </ItemGroup>
 </Project>

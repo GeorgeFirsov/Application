@@ -1,0 +1,9 @@
+[
+    uuid(5d74c1c4-8fa7-4cb2-bc4a-94d13cf5a89b),
+    version(1.0),
+    pointer_default(unique)
+]
+interface ServiceControlRpc
+{
+    void RpcStopService([in] handle_t bindingHandle);
+}
