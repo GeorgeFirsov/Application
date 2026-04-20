@@ -5,5 +5,33 @@
 ]
 interface ServiceControlRpc
 {
+    long RpcGetCurrentUser(
+        [in] handle_t bindingHandle,
+        [out] long* isAuthenticated,
+        [in] long userNameBufferLength,
+        [out, string, size_is(userNameBufferLength)] wchar_t* userNameBuffer);
+
+    long RpcLogin(
+        [in] handle_t bindingHandle,
+        [in, string] wchar_t* username,
+        [in, string] wchar_t* password,
+        [in] long errorMessageBufferLength,
+        [out, string, size_is(errorMessageBufferLength)] wchar_t* errorMessageBuffer);
+
+    long RpcLogout([in] handle_t bindingHandle);
+
+    long RpcGetLicenseInfo(
+        [in] handle_t bindingHandle,
+        [out] long* hasLicense,
+        [out] long* isBlocked,
+        [in] long expirationDateBufferLength,
+        [out, string, size_is(expirationDateBufferLength)] wchar_t* expirationDateBuffer);
+
+    long RpcActivateProduct(
+        [in] handle_t bindingHandle,
+        [in, string] wchar_t* activationCode,
+        [in] long errorMessageBufferLength,
+        [out, string, size_is(errorMessageBufferLength)] wchar_t* errorMessageBuffer);
+
     void RpcStopService([in] handle_t bindingHandle);
 }

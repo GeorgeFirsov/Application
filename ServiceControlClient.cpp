@@ -20,6 +20,16 @@ void __RPC_USER MIDL_user_free(void* pointer)
     free(pointer);
 }
 
+extern "C"
+{
+    long RpcGetCurrentUser(handle_t bindingHandle, long* isAuthenticated, long userNameBufferLength, wchar_t* userNameBuffer);
+    long RpcLogin(handle_t bindingHandle, wchar_t* username, wchar_t* password, long errorMessageBufferLength, wchar_t* errorMessageBuffer);
+    long RpcLogout(handle_t bindingHandle);
+    long RpcGetLicenseInfo(handle_t bindingHandle, long* hasLicense, long* isBlocked, long expirationDateBufferLength, wchar_t* expirationDateBuffer);
+    long RpcActivateProduct(handle_t bindingHandle, wchar_t* activationCode, long errorMessageBufferLength, wchar_t* errorMessageBuffer);
+    void RpcStopService(handle_t bindingHandle);
+}
+
 namespace
 {
     bool QueryServiceStatusProcess(SC_HANDLE serviceHandle, SERVICE_STATUS_PROCESS& status)
@@ -143,6 +153,166 @@ namespace
 
         return expanded;
     }
+
+    bool CreateServiceBinding(RPC_BINDING_HANDLE& bindingHandle)
+    {
+        RPC_WSTR stringBinding = nullptr;
+        bindingHandle = nullptr;
+
+        RPC_STATUS status = RpcStringBindingComposeW(
+            nullptr,
+            reinterpret_cast<RPC_WSTR>(const_cast<wchar_t*>(kRpcProtocolSequence)),
+            nullptr,
+            reinterpret_cast<RPC_WSTR>(const_cast<wchar_t*>(kRpcEndpoint)),
+            nullptr,
+            &stringBinding);
+
+        if (status != RPC_S_OK)
+        {
+            return false;
+        }
+
+        status = RpcBindingFromStringBindingW(stringBinding, &bindingHandle);
+        RpcStringFreeW(&stringBinding);
+
+        return status == RPC_S_OK;
+    }
+
+    std::vector<wchar_t> MakeMutableStringBuffer(const std::wstring& value)
+    {
+        std::vector<wchar_t> buffer(value.begin(), value.end());
+        buffer.push_back(L'\0');
+        return buffer;
+    }
+
+    bool RpcCallGetCurrentUser(RPC_BINDING_HANDLE bindingHandle, long* isAuthenticated, long userNameBufferLength, wchar_t* userNameBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+
+        RpcTryExcept
+        {
+            localStatus = RpcGetCurrentUser(bindingHandle, isAuthenticated, userNameBufferLength, userNameBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+
+        if (statusCode != nullptr)
+        {
+            *statusCode = localStatus;
+        }
+
+        return success;
+    }
+
+    bool RpcCallLogin(RPC_BINDING_HANDLE bindingHandle,
+        wchar_t* username,
+        wchar_t* password,
+        long errorMessageBufferLength,
+        wchar_t* errorMessageBuffer,
+        long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+
+        RpcTryExcept
+        {
+            localStatus = RpcLogin(bindingHandle, username, password, errorMessageBufferLength, errorMessageBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+
+        if (statusCode != nullptr)
+        {
+            *statusCode = localStatus;
+        }
+
+        return success;
+    }
+
+    bool RpcCallLogout(RPC_BINDING_HANDLE bindingHandle, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+
+        RpcTryExcept
+        {
+            localStatus = RpcLogout(bindingHandle);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+
+        if (statusCode != nullptr)
+        {
+            *statusCode = localStatus;
+        }
+
+        return success;
+    }
+
+    bool RpcCallGetLicenseInfo(RPC_BINDING_HANDLE bindingHandle, long* hasLicense, long* isBlocked, long expirationDateBufferLength, wchar_t* expirationDateBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+
+        RpcTryExcept
+        {
+            localStatus = RpcGetLicenseInfo(bindingHandle, hasLicense, isBlocked, expirationDateBufferLength, expirationDateBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+
+        if (statusCode != nullptr)
+        {
+            *statusCode = localStatus;
+        }
+
+        return success;
+    }
+
+    bool RpcCallActivateProduct(RPC_BINDING_HANDLE bindingHandle,
+        wchar_t* activationCode,
+        long errorMessageBufferLength,
+        wchar_t* errorMessageBuffer,
+        long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+
+        RpcTryExcept
+        {
+            localStatus = RpcActivateProduct(bindingHandle, activationCode, errorMessageBufferLength, errorMessageBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+
+        if (statusCode != nullptr)
+        {
+            *statusCode = localStatus;
+        }
+
+        return success;
+    }
 }
 
 bool EnsureServiceRunningAndWait(const wchar_t* serviceName, DWORD timeoutMs)
@@ -207,27 +377,10 @@ bool IsStartedByService(const wchar_t* serviceName)
 
 bool RequestServiceStop()
 {
-    RPC_WSTR stringBinding = nullptr;
     RPC_BINDING_HANDLE bindingHandle = nullptr;
     bool success = false;
 
-    RPC_STATUS status = RpcStringBindingComposeW(
-        nullptr,
-        reinterpret_cast<RPC_WSTR>(const_cast<wchar_t*>(kRpcProtocolSequence)),
-        nullptr,
-        reinterpret_cast<RPC_WSTR>(const_cast<wchar_t*>(kRpcEndpoint)),
-        nullptr,
-        &stringBinding);
-
-    if (status != RPC_S_OK)
-    {
-        return false;
-    }
-
-    status = RpcBindingFromStringBindingW(stringBinding, &bindingHandle);
-    RpcStringFreeW(&stringBinding);
-
-    if (status != RPC_S_OK)
+    if (!CreateServiceBinding(bindingHandle))
     {
         return false;
     }
@@ -237,7 +390,7 @@ bool RequestServiceStop()
         RpcStopService(bindingHandle);
         success = true;
     }
-    RpcExcept(1)
+        RpcExcept(1)
     {
         success = false;
     }
@@ -245,6 +398,152 @@ bool RequestServiceStop()
 
     RpcBindingFree(&bindingHandle);
 
+    return success;
+}
+
+bool GetCurrentUserInfo(ServiceUserInfo& info)
+{
+    info = {};
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    wchar_t userNameBuffer[256] = {};
+    long authenticated = 0;
+    long statusCode = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallGetCurrentUser(bindingHandle,
+        &authenticated,
+        static_cast<long>(ARRAYSIZE(userNameBuffer)),
+        userNameBuffer,
+        &statusCode);
+
+    RpcBindingFree(&bindingHandle);
+
+    if (!success)
+    {
+        return false;
+    }
+
+    info.statusCode = static_cast<DWORD>(statusCode);
+    info.authenticated = authenticated != 0;
+    info.username = userNameBuffer;
+    return true;
+}
+
+bool RequestLogin(const std::wstring& username, const std::wstring& password, DWORD& statusCode, std::wstring& errorMessage)
+{
+    statusCode = ERROR_GEN_FAILURE;
+    errorMessage.clear();
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    std::vector<wchar_t> userBuffer = MakeMutableStringBuffer(username);
+    std::vector<wchar_t> passwordBuffer = MakeMutableStringBuffer(password);
+    wchar_t errorBuffer[2048] = {};
+
+    long rpcStatus = ERROR_GEN_FAILURE;
+    const bool success = RpcCallLogin(bindingHandle,
+        userBuffer.data(),
+        passwordBuffer.data(),
+        static_cast<long>(ARRAYSIZE(errorBuffer)),
+        errorBuffer,
+        &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+
+    statusCode = static_cast<DWORD>(rpcStatus);
+    errorMessage = errorBuffer;
+    return success;
+}
+
+bool RequestLogout(DWORD& statusCode)
+{
+    statusCode = ERROR_GEN_FAILURE;
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    long rpcStatus = ERROR_GEN_FAILURE;
+    const bool success = RpcCallLogout(bindingHandle, &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+
+    statusCode = static_cast<DWORD>(rpcStatus);
+    return success;
+}
+
+bool GetCurrentLicenseInfo(ServiceLicenseInfo& info)
+{
+    info = {};
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    wchar_t expirationBuffer[128] = {};
+    long hasLicense = 0;
+    long isBlocked = 1;
+    long statusCode = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallGetLicenseInfo(bindingHandle,
+        &hasLicense,
+        &isBlocked,
+        static_cast<long>(ARRAYSIZE(expirationBuffer)),
+        expirationBuffer,
+        &statusCode);
+
+    RpcBindingFree(&bindingHandle);
+
+    if (!success)
+    {
+        return false;
+    }
+
+    info.statusCode = static_cast<DWORD>(statusCode);
+    info.hasLicense = hasLicense != 0;
+    info.blocked = isBlocked != 0;
+    info.expirationDate = expirationBuffer;
+    return true;
+}
+
+bool RequestProductActivation(const std::wstring& activationCode, DWORD& statusCode, std::wstring& errorMessage)
+{
+    statusCode = ERROR_GEN_FAILURE;
+    errorMessage.clear();
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    std::vector<wchar_t> activationBuffer = MakeMutableStringBuffer(activationCode);
+    wchar_t errorBuffer[2048] = {};
+
+    long rpcStatus = ERROR_GEN_FAILURE;
+    const bool success = RpcCallActivateProduct(bindingHandle,
+        activationBuffer.data(),
+        static_cast<long>(ARRAYSIZE(errorBuffer)),
+        errorBuffer,
+        &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+
+    statusCode = static_cast<DWORD>(rpcStatus);
+    errorMessage = errorBuffer;
     return success;
 }
 
