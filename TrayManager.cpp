@@ -57,9 +57,9 @@ void ShowTrayMenu(HWND hWnd)
         return;
     }
 
-    AppendMenuW(hMenu, MF_STRING, IDM_TRAY_OPEN, L"Открыть");
+    AppendMenuW(hMenu, MF_STRING, IDM_TRAY_OPEN, L"Open");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(hMenu, MF_STRING, IDM_TRAY_EXIT, L"Выход");
+    AppendMenuW(hMenu, MF_STRING, IDM_TRAY_EXIT, L"Exit");
 
     POINT pt;
     GetCursorPos(&pt);

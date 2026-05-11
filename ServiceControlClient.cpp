@@ -27,6 +27,14 @@ extern "C"
     long RpcLogout(handle_t bindingHandle);
     long RpcGetLicenseInfo(handle_t bindingHandle, long* hasLicense, long* isBlocked, long expirationDateBufferLength, wchar_t* expirationDateBuffer);
     long RpcActivateProduct(handle_t bindingHandle, wchar_t* activationCode, long errorMessageBufferLength, wchar_t* errorMessageBuffer);
+    long RpcGetAvDatabaseInfo(handle_t bindingHandle, long* isLoaded, long* recordCount, long releaseDateBufferLength, wchar_t* releaseDateBuffer);
+    long RpcScanFile(handle_t bindingHandle, wchar_t* filePath, long resultBufferLength, wchar_t* resultBuffer);
+    long RpcScanDirectory(handle_t bindingHandle, wchar_t* directoryPath, long resultBufferLength, wchar_t* resultBuffer);
+    long RpcScanFixedDrives(handle_t bindingHandle, long resultBufferLength, wchar_t* resultBuffer);
+    long RpcSetScheduledScan(handle_t bindingHandle, long enabled, wchar_t* path, long intervalMinutes, long resultBufferLength, wchar_t* resultBuffer);
+    long RpcGetScheduledScanResult(handle_t bindingHandle, long resultBufferLength, wchar_t* resultBuffer);
+    long RpcSetMonitoredDirectory(handle_t bindingHandle, long enabled, wchar_t* directoryPath, long resultBufferLength, wchar_t* resultBuffer);
+    long RpcGetMonitorResult(handle_t bindingHandle, long resultBufferLength, wchar_t* resultBuffer);
     void RpcStopService(handle_t bindingHandle);
 }
 
@@ -313,6 +321,150 @@ namespace
 
         return success;
     }
+
+    bool RpcCallGetAvDatabaseInfo(RPC_BINDING_HANDLE bindingHandle, long* isLoaded, long* recordCount, long releaseDateBufferLength, wchar_t* releaseDateBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+        RpcTryExcept
+        {
+            localStatus = RpcGetAvDatabaseInfo(bindingHandle, isLoaded, recordCount, releaseDateBufferLength, releaseDateBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+        if (statusCode != nullptr) *statusCode = localStatus;
+        return success;
+    }
+
+    bool RpcCallScanFile(RPC_BINDING_HANDLE bindingHandle, wchar_t* filePath, long resultBufferLength, wchar_t* resultBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+        RpcTryExcept
+        {
+            localStatus = RpcScanFile(bindingHandle, filePath, resultBufferLength, resultBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+        if (statusCode != nullptr) *statusCode = localStatus;
+        return success;
+    }
+
+    bool RpcCallScanDirectory(RPC_BINDING_HANDLE bindingHandle, wchar_t* directoryPath, long resultBufferLength, wchar_t* resultBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+        RpcTryExcept
+        {
+            localStatus = RpcScanDirectory(bindingHandle, directoryPath, resultBufferLength, resultBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+        if (statusCode != nullptr) *statusCode = localStatus;
+        return success;
+    }
+
+    bool RpcCallScanFixedDrives(RPC_BINDING_HANDLE bindingHandle, long resultBufferLength, wchar_t* resultBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+        RpcTryExcept
+        {
+            localStatus = RpcScanFixedDrives(bindingHandle, resultBufferLength, resultBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+        if (statusCode != nullptr) *statusCode = localStatus;
+        return success;
+    }
+
+    bool RpcCallSetScheduledScan(RPC_BINDING_HANDLE bindingHandle, long enabled, wchar_t* path, long intervalMinutes, long resultBufferLength, wchar_t* resultBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+        RpcTryExcept
+        {
+            localStatus = RpcSetScheduledScan(bindingHandle, enabled, path, intervalMinutes, resultBufferLength, resultBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+        if (statusCode != nullptr) *statusCode = localStatus;
+        return success;
+    }
+
+    bool RpcCallGetScheduledScanResult(RPC_BINDING_HANDLE bindingHandle, long resultBufferLength, wchar_t* resultBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+        RpcTryExcept
+        {
+            localStatus = RpcGetScheduledScanResult(bindingHandle, resultBufferLength, resultBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+        if (statusCode != nullptr) *statusCode = localStatus;
+        return success;
+    }
+
+    bool RpcCallSetMonitoredDirectory(RPC_BINDING_HANDLE bindingHandle, long enabled, wchar_t* directoryPath, long resultBufferLength, wchar_t* resultBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+        RpcTryExcept
+        {
+            localStatus = RpcSetMonitoredDirectory(bindingHandle, enabled, directoryPath, resultBufferLength, resultBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+        if (statusCode != nullptr) *statusCode = localStatus;
+        return success;
+    }
+
+    bool RpcCallGetMonitorResult(RPC_BINDING_HANDLE bindingHandle, long resultBufferLength, wchar_t* resultBuffer, long* statusCode)
+    {
+        long localStatus = ERROR_GEN_FAILURE;
+        bool success = false;
+        RpcTryExcept
+        {
+            localStatus = RpcGetMonitorResult(bindingHandle, resultBufferLength, resultBuffer);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+        if (statusCode != nullptr) *statusCode = localStatus;
+        return success;
+    }
 }
 
 bool EnsureServiceRunningAndWait(const wchar_t* serviceName, DWORD timeoutMs)
@@ -544,6 +696,228 @@ bool RequestProductActivation(const std::wstring& activationCode, DWORD& statusC
 
     statusCode = static_cast<DWORD>(rpcStatus);
     errorMessage = errorBuffer;
+    return success;
+}
+
+bool GetAvDatabaseInfo(ServiceAvDatabaseInfo& info)
+{
+    info = {};
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    wchar_t releaseDateBuffer[256] = {};
+    long isLoaded = 0;
+    long recordCount = 0;
+    long statusCode = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallGetAvDatabaseInfo(bindingHandle,
+        &isLoaded,
+        &recordCount,
+        static_cast<long>(ARRAYSIZE(releaseDateBuffer)),
+        releaseDateBuffer,
+        &statusCode);
+
+    RpcBindingFree(&bindingHandle);
+
+    if (!success)
+    {
+        return false;
+    }
+
+    info.statusCode = static_cast<DWORD>(statusCode);
+    info.loaded = isLoaded != 0;
+    info.recordCount = recordCount;
+    info.releaseDate = releaseDateBuffer;
+    return true;
+}
+
+bool RequestFileScan(const std::wstring& filePath, DWORD& statusCode, std::wstring& resultText)
+{
+    statusCode = ERROR_GEN_FAILURE;
+    resultText.clear();
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    std::vector<wchar_t> pathBuffer = MakeMutableStringBuffer(filePath);
+    std::vector<wchar_t> resultBuffer(65536, L'\0');
+    long rpcStatus = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallScanFile(bindingHandle,
+        pathBuffer.data(),
+        static_cast<long>(resultBuffer.size()),
+        resultBuffer.data(),
+        &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+    statusCode = static_cast<DWORD>(rpcStatus);
+    resultText = resultBuffer.data();
+    return success;
+}
+
+bool RequestDirectoryScan(const std::wstring& directoryPath, DWORD& statusCode, std::wstring& resultText)
+{
+    statusCode = ERROR_GEN_FAILURE;
+    resultText.clear();
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    std::vector<wchar_t> pathBuffer = MakeMutableStringBuffer(directoryPath);
+    std::vector<wchar_t> resultBuffer(65536, L'\0');
+    long rpcStatus = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallScanDirectory(bindingHandle,
+        pathBuffer.data(),
+        static_cast<long>(resultBuffer.size()),
+        resultBuffer.data(),
+        &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+    statusCode = static_cast<DWORD>(rpcStatus);
+    resultText = resultBuffer.data();
+    return success;
+}
+
+bool RequestFixedDrivesScan(DWORD& statusCode, std::wstring& resultText)
+{
+    statusCode = ERROR_GEN_FAILURE;
+    resultText.clear();
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    std::vector<wchar_t> resultBuffer(65536, L'\0');
+    long rpcStatus = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallScanFixedDrives(bindingHandle,
+        static_cast<long>(resultBuffer.size()),
+        resultBuffer.data(),
+        &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+    statusCode = static_cast<DWORD>(rpcStatus);
+    resultText = resultBuffer.data();
+    return success;
+}
+
+bool ConfigureScheduledScan(bool enabled, const std::wstring& path, long intervalMinutes, DWORD& statusCode, std::wstring& resultText)
+{
+    statusCode = ERROR_GEN_FAILURE;
+    resultText.clear();
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    std::vector<wchar_t> pathBuffer = MakeMutableStringBuffer(path);
+    std::vector<wchar_t> resultBuffer(4096, L'\0');
+    long rpcStatus = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallSetScheduledScan(bindingHandle,
+        enabled ? 1L : 0L,
+        pathBuffer.data(),
+        intervalMinutes,
+        static_cast<long>(resultBuffer.size()),
+        resultBuffer.data(),
+        &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+    statusCode = static_cast<DWORD>(rpcStatus);
+    resultText = resultBuffer.data();
+    return success;
+}
+
+bool GetScheduledScanResult(DWORD& statusCode, std::wstring& resultText)
+{
+    statusCode = ERROR_GEN_FAILURE;
+    resultText.clear();
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    std::vector<wchar_t> resultBuffer(65536, L'\0');
+    long rpcStatus = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallGetScheduledScanResult(bindingHandle,
+        static_cast<long>(resultBuffer.size()),
+        resultBuffer.data(),
+        &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+    statusCode = static_cast<DWORD>(rpcStatus);
+    resultText = resultBuffer.data();
+    return success;
+}
+
+bool ConfigureMonitoredDirectory(bool enabled, const std::wstring& directoryPath, DWORD& statusCode, std::wstring& resultText)
+{
+    statusCode = ERROR_GEN_FAILURE;
+    resultText.clear();
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    std::vector<wchar_t> pathBuffer = MakeMutableStringBuffer(directoryPath);
+    std::vector<wchar_t> resultBuffer(4096, L'\0');
+    long rpcStatus = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallSetMonitoredDirectory(bindingHandle,
+        enabled ? 1L : 0L,
+        pathBuffer.data(),
+        static_cast<long>(resultBuffer.size()),
+        resultBuffer.data(),
+        &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+    statusCode = static_cast<DWORD>(rpcStatus);
+    resultText = resultBuffer.data();
+    return success;
+}
+
+bool GetMonitorResult(DWORD& statusCode, std::wstring& resultText)
+{
+    statusCode = ERROR_GEN_FAILURE;
+    resultText.clear();
+
+    RPC_BINDING_HANDLE bindingHandle = nullptr;
+    if (!CreateServiceBinding(bindingHandle))
+    {
+        return false;
+    }
+
+    std::vector<wchar_t> resultBuffer(65536, L'\0');
+    long rpcStatus = ERROR_GEN_FAILURE;
+
+    const bool success = RpcCallGetMonitorResult(bindingHandle,
+        static_cast<long>(resultBuffer.size()),
+        resultBuffer.data(),
+        &rpcStatus);
+
+    RpcBindingFree(&bindingHandle);
+    statusCode = static_cast<DWORD>(rpcStatus);
+    resultText = resultBuffer.data();
     return success;
 }
 

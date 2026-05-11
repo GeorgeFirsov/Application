@@ -24,6 +24,14 @@ struct ServiceLicenseInfo
     std::wstring expirationDate;
 };
 
+struct ServiceAvDatabaseInfo
+{
+    DWORD statusCode = ERROR_GEN_FAILURE;
+    bool loaded = false;
+    long recordCount = 0;
+    std::wstring releaseDate;
+};
+
 bool EnsureServiceRunningAndWait(const wchar_t* serviceName, DWORD timeoutMs);
 bool IsStartedByService(const wchar_t* serviceName);
 bool RequestServiceStop();
@@ -34,3 +42,11 @@ bool RequestLogin(const std::wstring& username, const std::wstring& password, DW
 bool RequestLogout(DWORD& statusCode);
 bool GetCurrentLicenseInfo(ServiceLicenseInfo& info);
 bool RequestProductActivation(const std::wstring& activationCode, DWORD& statusCode, std::wstring& errorMessage);
+bool GetAvDatabaseInfo(ServiceAvDatabaseInfo& info);
+bool RequestFileScan(const std::wstring& filePath, DWORD& statusCode, std::wstring& resultText);
+bool RequestDirectoryScan(const std::wstring& directoryPath, DWORD& statusCode, std::wstring& resultText);
+bool RequestFixedDrivesScan(DWORD& statusCode, std::wstring& resultText);
+bool ConfigureScheduledScan(bool enabled, const std::wstring& path, long intervalMinutes, DWORD& statusCode, std::wstring& resultText);
+bool GetScheduledScanResult(DWORD& statusCode, std::wstring& resultText);
+bool ConfigureMonitoredDirectory(bool enabled, const std::wstring& directoryPath, DWORD& statusCode, std::wstring& resultText);
+bool GetMonitorResult(DWORD& statusCode, std::wstring& resultText);
