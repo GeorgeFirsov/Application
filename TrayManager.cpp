@@ -1,4 +1,4 @@
-#include "framework.h"
+﻿#include "framework.h"
 #include "Application.h"
 #include "TrayManager.h"
 
@@ -21,7 +21,7 @@ bool AddTrayIcon(HWND hWnd)
     g_trayData.uID = 1;
     g_trayData.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     g_trayData.uCallbackMessage = WM_TRAYICON;
-    g_trayData.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_SMALL));
+    g_trayData.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON_SMALL));
 
     lstrcpyW(g_trayData.szTip, L"Application");
 
@@ -57,9 +57,9 @@ void ShowTrayMenu(HWND hWnd)
         return;
     }
 
-    AppendMenuW(hMenu, MF_STRING, IDM_TRAY_OPEN, L"Открыть");
+    AppendMenuW(hMenu, MF_STRING, IDM_TRAY_OPEN, L"Open");
     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(hMenu, MF_STRING, IDM_TRAY_EXIT, L"Выход");
+    AppendMenuW(hMenu, MF_STRING, IDM_TRAY_EXIT, L"Exit");
 
     POINT pt;
     GetCursorPos(&pt);
@@ -79,22 +79,15 @@ void ShowTrayMenu(HWND hWnd)
     PostMessageW(hWnd, WM_NULL, 0, 0);
 }
 
-bool StartWithHiddenWindow(LPWSTR lpCmdLine)
+bool ShouldStartHidden(LPCWSTR commandLine)
 {
-    if (lpCmdLine == nullptr)
+    if (commandLine == nullptr)
     {
         return false;
     }
 
-    if (wcsstr(lpCmdLine, L"-tray") != nullptr)
-    {
-        return true;
-    }
-
-    if (wcsstr(lpCmdLine, L"/tray") != nullptr)
-    {
-        return true;
-    }
-
-    return false;
+    return wcsstr(commandLine, L"-tray") != nullptr
+        || wcsstr(commandLine, L"/tray") != nullptr
+        || wcsstr(commandLine, L"--hidden") != nullptr
+        || wcsstr(commandLine, L"--service-child") != nullptr;
 }
