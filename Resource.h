@@ -1,8 +1,9 @@
-﻿//{{NO_DEPENDENCIES}}
+//{{NO_DEPENDENCIES}}
 // Microsoft Visual C++ generated include file.
 // Used by Application.rc
 
-#pragma once
+#ifndef RESOURCE_H
+#define RESOURCE_H
 
 #define IDS_APP_TITLE            103
 
@@ -66,3 +67,5 @@
 #ifndef IDC_STATIC
 #define IDC_STATIC               -1
 #endif
+
+#endif // RESOURCE_H

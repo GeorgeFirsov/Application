@@ -175,6 +175,7 @@
     <ClInclude Include="Resource.h" />
     <ClInclude Include="ServiceControlRpc_h.h" />
     <ClInclude Include="ServiceControlClient.h" />
+    <ClInclude Include="SecureDesktopConfirm.h" />
     <ClInclude Include="SingleInstance.h" />
     <ClInclude Include="targetver.h" />
     <ClInclude Include="TrayManager.h" />
@@ -182,6 +183,7 @@
   <ItemGroup>
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="ServiceControlClient.cpp" />
+    <ClCompile Include="SecureDesktopConfirm.cpp" />
     <ClCompile Include="SingleInstance.cpp" />
     <ClCompile Include="TrayManager.cpp" />
     <ClCompile Include="$(IntDir)ServiceControlRpc_c.c" />

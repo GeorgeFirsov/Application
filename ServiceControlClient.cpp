@@ -3,12 +3,15 @@
 #include "ServiceControlRpc_h.h"
 
 #include <TlHelp32.h>
+#include <Aclapi.h>
+#include <Shellapi.h>
 #include <fstream>
 #include <string>
 #include <vector>
 
 #pragma comment(lib, "Advapi32.lib")
 #pragma comment(lib, "Rpcrt4.lib")
+#pragma comment(lib, "Shell32.lib")
 
 void* __RPC_USER MIDL_user_allocate(size_t size)
 {
@@ -82,6 +85,38 @@ namespace
 
             Sleep(500);
         }
+    }
+
+    bool QueryServiceCurrentState(const wchar_t* serviceName, DWORD& currentState)
+    {
+        currentState = SERVICE_STOPPED;
+
+        SC_HANDLE scmHandle = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
+        if (scmHandle == nullptr)
+        {
+            return false;
+        }
+
+        SC_HANDLE serviceHandle = OpenServiceW(scmHandle, serviceName, SERVICE_QUERY_STATUS);
+        if (serviceHandle == nullptr)
+        {
+            CloseServiceHandle(scmHandle);
+            return false;
+        }
+
+        SERVICE_STATUS_PROCESS status = {};
+        const bool success = QueryServiceStatusProcess(serviceHandle, status);
+
+        CloseServiceHandle(serviceHandle);
+        CloseServiceHandle(scmHandle);
+
+        if (!success)
+        {
+            return false;
+        }
+
+        currentState = status.dwCurrentState;
+        return true;
     }
 
     DWORD QueryServiceProcessId(const wchar_t* serviceName)
@@ -465,6 +500,107 @@ namespace
         if (statusCode != nullptr) *statusCode = localStatus;
         return success;
     }
+
+    bool RequestServiceStopThroughRpc()
+    {
+        RPC_BINDING_HANDLE bindingHandle = nullptr;
+        bool success = false;
+
+        if (!CreateServiceBinding(bindingHandle))
+        {
+            return false;
+        }
+
+        RpcTryExcept
+        {
+            RpcStopService(bindingHandle);
+            success = true;
+        }
+            RpcExcept(1)
+        {
+            success = false;
+        }
+        RpcEndExcept;
+
+        RpcBindingFree(&bindingHandle);
+        return success;
+    }
+
+    bool IsCurrentProcessElevated()
+    {
+        HANDLE tokenHandle = nullptr;
+        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tokenHandle))
+        {
+            return false;
+        }
+
+        TOKEN_ELEVATION elevation = {};
+        DWORD returnedLength = 0;
+        const BOOL ok = GetTokenInformation(tokenHandle, TokenElevation, &elevation, sizeof(elevation), &returnedLength);
+        CloseHandle(tokenHandle);
+
+        return ok && elevation.TokenIsElevated != 0;
+    }
+
+    std::wstring GetCurrentExecutablePath()
+    {
+        std::wstring path(MAX_PATH, L'\0');
+        DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+        while (length == path.size())
+        {
+            path.resize(path.size() * 2);
+            length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+        }
+
+        if (length == 0)
+        {
+            return L"";
+        }
+
+        path.resize(length);
+        return path;
+    }
+
+    bool RunElevatedCommand(const wchar_t* commandLineParameter)
+    {
+        const std::wstring executablePath = GetCurrentExecutablePath();
+        if (executablePath.empty())
+        {
+            return false;
+        }
+
+        SHELLEXECUTEINFOW executeInfo = {};
+        executeInfo.cbSize = sizeof(executeInfo);
+        executeInfo.fMask = SEE_MASK_NOCLOSEPROCESS;
+        executeInfo.hwnd = nullptr;
+        executeInfo.lpVerb = L"runas";
+        executeInfo.lpFile = executablePath.c_str();
+        executeInfo.lpParameters = commandLineParameter;
+        executeInfo.nShow = SW_HIDE;
+
+        if (!ShellExecuteExW(&executeInfo) || executeInfo.hProcess == nullptr)
+        {
+            return false;
+        }
+
+        WaitForSingleObject(executeInfo.hProcess, INFINITE);
+
+        DWORD exitCode = 1;
+        GetExitCodeProcess(executeInfo.hProcess, &exitCode);
+        CloseHandle(executeInfo.hProcess);
+
+        return exitCode == 0;
+    }
+
+    bool RunElevatedSecureStop()
+    {
+        return RunElevatedCommand(L"--secure-stop");
+    }
+
+    bool RunElevatedSecureStart()
+    {
+        return RunElevatedCommand(L"--secure-start");
+    }
 }
 
 bool EnsureServiceRunningAndWait(const wchar_t* serviceName, DWORD timeoutMs)
@@ -519,6 +655,27 @@ bool EnsureServiceRunningAndWait(const wchar_t* serviceName, DWORD timeoutMs)
     return result;
 }
 
+bool RequestServiceStart()
+{
+    DWORD currentState = SERVICE_STOPPED;
+    if (QueryServiceCurrentState(kServiceName, currentState) && currentState == SERVICE_RUNNING)
+    {
+        return true;
+    }
+
+    if (IsCurrentProcessElevated())
+    {
+        return EnsureServiceRunningAndWait(kServiceName, 30000);
+    }
+
+    if (!RunElevatedSecureStart())
+    {
+        return false;
+    }
+
+    return QueryServiceCurrentState(kServiceName, currentState) && currentState == SERVICE_RUNNING;
+}
+
 bool IsStartedByService(const wchar_t* serviceName)
 {
     const DWORD parentProcessId = GetParentProcessId();
@@ -529,28 +686,86 @@ bool IsStartedByService(const wchar_t* serviceName)
 
 bool RequestServiceStop()
 {
-    RPC_BINDING_HANDLE bindingHandle = nullptr;
-    bool success = false;
+    if (IsCurrentProcessElevated())
+    {
+        return RequestServiceStopThroughRpc();
+    }
 
-    if (!CreateServiceBinding(bindingHandle))
+    return RunElevatedSecureStop();
+}
+
+bool ProtectCurrentProcessFromUserTermination()
+{
+    SID_IDENTIFIER_AUTHORITY worldAuthority = SECURITY_WORLD_SID_AUTHORITY;
+    PSID everyoneSid = nullptr;
+
+    if (!AllocateAndInitializeSid(&worldAuthority,
+        1,
+        SECURITY_WORLD_RID,
+        0, 0, 0, 0, 0, 0, 0,
+        &everyoneSid))
     {
         return false;
     }
 
-    RpcTryExcept
-    {
-        RpcStopService(bindingHandle);
-        success = true;
-    }
-        RpcExcept(1)
-    {
-        success = false;
-    }
-    RpcEndExcept;
+    PSECURITY_DESCRIPTOR securityDescriptor = nullptr;
+    PACL oldDacl = nullptr;
+    PACL newDacl = nullptr;
 
-    RpcBindingFree(&bindingHandle);
+    DWORD status = GetSecurityInfo(GetCurrentProcess(),
+        SE_KERNEL_OBJECT,
+        DACL_SECURITY_INFORMATION,
+        nullptr,
+        nullptr,
+        &oldDacl,
+        nullptr,
+        &securityDescriptor);
 
-    return success;
+    if (status == ERROR_SUCCESS)
+    {
+        EXPLICIT_ACCESSW denyEntry = {};
+        denyEntry.grfAccessPermissions = PROCESS_TERMINATE;
+        denyEntry.grfAccessMode = DENY_ACCESS;
+        denyEntry.grfInheritance = NO_INHERITANCE;
+        BuildTrusteeWithSidW(&denyEntry.Trustee, everyoneSid);
+
+        status = SetEntriesInAclW(1, &denyEntry, oldDacl, &newDacl);
+        if (status == ERROR_SUCCESS)
+        {
+            status = SetSecurityInfo(GetCurrentProcess(),
+                SE_KERNEL_OBJECT,
+                DACL_SECURITY_INFORMATION,
+                nullptr,
+                nullptr,
+                newDacl,
+                nullptr);
+        }
+    }
+
+    if (newDacl != nullptr)
+    {
+        LocalFree(newDacl);
+    }
+    if (securityDescriptor != nullptr)
+    {
+        LocalFree(securityDescriptor);
+    }
+    if (everyoneSid != nullptr)
+    {
+        FreeSid(everyoneSid);
+    }
+
+    return status == ERROR_SUCCESS;
+}
+
+bool IsSecureStopCommandLine(LPCWSTR commandLine)
+{
+    return commandLine != nullptr && wcsstr(commandLine, L"--secure-stop") != nullptr;
+}
+
+bool IsSecureStartCommandLine(LPCWSTR commandLine)
+{
+    return commandLine != nullptr && wcsstr(commandLine, L"--secure-start") != nullptr;
 }
 
 bool GetCurrentUserInfo(ServiceUserInfo& info)

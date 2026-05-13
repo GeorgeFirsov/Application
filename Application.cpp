@@ -1,7 +1,8 @@
-﻿#include "framework.h"
+#include "framework.h"
 #include "Application.h"
 #include "Resource.h"
 #include "ServiceControlClient.h"
+#include "SecureDesktopConfirm.h"
 #include "TrayManager.h"
 #include "SingleInstance.h"
 
@@ -449,6 +450,11 @@ namespace
 
     void StopServiceAndCloseWindow(HWND hWnd)
     {
+        if (!ConfirmServiceStopOnSecureDesktop())
+        {
+            return;
+        }
+
         if (!RequestServiceStop())
         {
             MessageBoxW(hWnd, L"Failed to stop Windows service via RPC.", L"Application", MB_OK | MB_ICONERROR);
@@ -706,17 +712,29 @@ int APIENTRY wWinMain(
 {
     UNREFERENCED_PARAMETER(hPrevInstance);
 
+    if (IsSecureStopCommandLine(lpCmdLine))
+    {
+        return RequestServiceStop() ? 0 : 1;
+    }
+
+    if (IsSecureStartCommandLine(lpCmdLine))
+    {
+        return EnsureServiceRunningAndWait(kServiceName, 30000) ? 0 : 1;
+    }
+
     SaveApplicationPathForService();
 
     if (!IsStartedByService(kServiceName))
     {
-        if (!EnsureServiceRunningAndWait(kServiceName, 30000))
+        if (!RequestServiceStart())
         {
             MessageBoxW(nullptr, L"Failed to start Windows service or wait for Running state.", L"Application", MB_OK | MB_ICONERROR);
         }
 
         return 0;
     }
+
+    ProtectCurrentProcessFromUserTermination();
 
     if (!CreateApplicationMutex())
     {

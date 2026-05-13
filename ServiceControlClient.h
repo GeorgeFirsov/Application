@@ -33,8 +33,12 @@ struct ServiceAvDatabaseInfo
 };
 
 bool EnsureServiceRunningAndWait(const wchar_t* serviceName, DWORD timeoutMs);
+bool RequestServiceStart();
 bool IsStartedByService(const wchar_t* serviceName);
 bool RequestServiceStop();
+bool ProtectCurrentProcessFromUserTermination();
+bool IsSecureStopCommandLine(LPCWSTR commandLine);
+bool IsSecureStartCommandLine(LPCWSTR commandLine);
 void SaveApplicationPathForService();
 
 bool GetCurrentUserInfo(ServiceUserInfo& info);
